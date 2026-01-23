@@ -14,10 +14,20 @@ const CLIENT_URL = process.env.CLIENT_URL;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CORS middleware
+// CORS middleware - Allow multiple origins for Vercel deployments
 app.use(
   cors({
-    origin: CLIENT_URL,
+    origin: function (origin, callback) {
+      // Allow requests with no origin (like mobile apps or curl)
+      if (!origin) return callback(null, true);
+      
+      // Allow the main client URL and any Vercel preview deployments
+      if (origin === CLIENT_URL || origin.includes('task-manger-km3t') && origin.includes('vercel.app')) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
   })
 );

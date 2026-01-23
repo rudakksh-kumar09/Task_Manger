@@ -2,16 +2,26 @@ require('dotenv').config();
 const app = require('./app');
 const connectDB = require('./config/database');
 
-// Connect to database
-connectDB();
-
 const PORT = process.env.PORT || 5000;
 
-// For Vercel serverless
+// For Vercel serverless - export handler that connects to DB first
 if (process.env.VERCEL) {
-  module.exports = app;
+  module.exports = async (req, res) => {
+    try {
+      await connectDB();
+      return app(req, res);
+    } catch (error) {
+      console.error('Database connection failed:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Database connection failed',
+      });
+    }
+  };
 } else {
   // For local development
+  connectDB();
+  
   const HOST = process.env.HOST || 'localhost';
   const server = app.listen(PORT, () => {
     console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode`);
